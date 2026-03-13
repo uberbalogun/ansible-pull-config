@@ -113,7 +113,7 @@
   git:
     repo: https://github.com/uberbalogun/nvim-rust.git
     dest: "{{ user_home }}/.config/nvim"
-    version: fittencode
+    version: "fittencode"
     force: yes
   become: false
 
