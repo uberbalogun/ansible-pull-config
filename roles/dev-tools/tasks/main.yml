@@ -111,7 +111,7 @@
 
 - name: Clone personal Neovim configuration
   git:
-    repo: https://github.com/uberbalogun/nvim-rust.git
+    repo: https://github.com/uberbalogun/termux-nvim.git
     dest: "{{ user_home }}/.config/nvim"
     version: "fittencode"
     force: yes
