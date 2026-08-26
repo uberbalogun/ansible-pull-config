@@ -1,0 +1,6 @@
+---
+- name: Cleanup test instance
+  hosts: all
+  become: true
+  gather_facts: false
+  tasks: []
