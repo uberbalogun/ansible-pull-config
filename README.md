@@ -22,8 +22,8 @@ The playbook disables root SSH login by default and allows only SSH through UFW.
 ```bash
 ansible-pull -U <THIS_REPO_URL> -C main \
   -e developer_user=<DEVELOPER_USER> \
-  -e ssh_port=22 \
-  -e 'ufw_allowed_tcp_ports=[80,443]'
+  -e common_ssh_port=22 \
+  -e 'common_ufw_allowed_tcp_ports=[80,443]'
 ```
 
 ## What Gets Installed

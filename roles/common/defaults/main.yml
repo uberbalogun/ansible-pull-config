@@ -1,7 +1,7 @@
 ---
-ssh_port: 22
-ssh_permit_root_login: "no"
-ssh_password_authentication: false
-ssh_x11_forwarding: false
-ufw_allowed_tcp_ports: []
-ufw_allowed_udp_ports: []
+common_ssh_port: 22
+common_ssh_permit_root_login: "no"
+common_ssh_password_authentication: false
+common_ssh_x11_forwarding: false
+common_ufw_allowed_tcp_ports: []
+common_ufw_allowed_udp_ports: []

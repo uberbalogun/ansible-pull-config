@@ -1,8 +1,8 @@
 # Managed by Ansible. Local changes will be overwritten.
 
-Port {{ ssh_port }}
-PermitRootLogin {{ ssh_permit_root_login }}
-PasswordAuthentication {{ 'yes' if ssh_password_authentication else 'no' }}
+Port {{ common_ssh_port }}
+PermitRootLogin {{ common_ssh_permit_root_login }}
+PasswordAuthentication {{ 'yes' if common_ssh_password_authentication else 'no' }}
 PermitEmptyPasswords no
 KbdInteractiveAuthentication no
 ChallengeResponseAuthentication no
@@ -14,7 +14,7 @@ MaxAuthTries 6
 MaxSessions 10
 
 UsePAM yes
-X11Forwarding {{ 'yes' if ssh_x11_forwarding else 'no' }}
+X11Forwarding {{ 'yes' if common_ssh_x11_forwarding else 'no' }}
 PrintMotd no
 ClientAliveInterval 300
 ClientAliveCountMax 2
