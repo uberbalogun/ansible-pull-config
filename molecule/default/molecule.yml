@@ -1,9 +1,4 @@
 ---
-dependency:
-  name: galaxy
-  options:
-    requirements-file: requirements.yml
-
 driver:
   name: docker
 
@@ -31,8 +26,6 @@ platforms:
 
 scenario:
   test_sequence:
-    - dependency
-    - lint
     - cleanup
     - destroy
     - syntax

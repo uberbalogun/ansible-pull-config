@@ -175,7 +175,7 @@ External Git repositories are pinned to immutable commits in
 `roles/dev-tools/defaults/main.yml`. Update those pins deliberately, verify the
 upstream release, and run the full Molecule suite before deploying.
 
-The project also includes Molecule and Testinfra coverage. Run the full disposable-container suite with:
+The project includes a Molecule scenario with Ansible verification and a standalone Testinfra suite. Run the full disposable-container suite with:
 
 ```bash
 molecule test
