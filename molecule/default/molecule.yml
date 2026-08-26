@@ -51,4 +51,4 @@ provisioner:
       interpreter_python: auto_silent
 
 verifier:
-  name: testinfra
+  name: ansible

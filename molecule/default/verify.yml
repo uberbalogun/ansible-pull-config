@@ -1,0 +1,109 @@
+---
+- name: Verify infrastructure state
+  hosts: all
+  become: true
+  gather_facts: true
+  tasks:
+    - name: Verify SSH drop-in exists
+      ansible.builtin.stat:
+        path: /etc/ssh/sshd_config.d/99-ansible-hardening.conf
+      register: ssh_dropin
+
+    - name: Read SSH drop-in content
+      ansible.builtin.slurp:
+        src: /etc/ssh/sshd_config.d/99-ansible-hardening.conf
+      register: ssh_dropin_content
+
+    - name: Verify SSH drop-in content
+      ansible.builtin.assert:
+        that:
+          - ssh_dropin.stat.exists
+          - ssh_dropin.stat.pw_name == "root"
+          - ssh_dropin.stat.gr_name == "root"
+          - >-
+            (ssh_dropin_content.content | b64decode) is search('Port 22')
+          - >-
+            (ssh_dropin_content.content | b64decode) is search('PermitRootLogin no')
+          - >-
+            (ssh_dropin_content.content | b64decode) is search('PasswordAuthentication no')
+
+    - name: Validate effective SSH configuration
+      ansible.builtin.command: /usr/sbin/sshd -t
+      changed_when: false
+
+    - name: Check UFW status
+      ansible.builtin.command: ufw status
+      register: ufw_status
+      changed_when: false
+
+    - name: Verify UFW configuration
+      ansible.builtin.assert:
+        that:
+          - ufw_status.rc == 0
+          - "'Status: active' in ufw_status.stdout"
+          - "'22/tcp' in ufw_status.stdout"
+
+    - name: Gather service facts
+      ansible.builtin.service_facts:
+
+    - name: Verify Fail2ban service
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.services['fail2ban.service'].status == 'running'
+          - ansible_facts.services['fail2ban.service'].state == 'running'
+
+    - name: Gather developer passwd entry
+      ansible.builtin.getent:
+        database: passwd
+        key: molecule
+
+    - name: Verify developer user shell
+      ansible.builtin.assert:
+        that:
+          - getent_passwd.molecule[5] == '/usr/bin/fish'
+
+    - name: Verify developer configuration ownership
+      ansible.builtin.stat:
+        path: /home/molecule/.config/fish/config.fish
+      register: fish_config
+
+    - name: Assert developer configuration ownership
+      ansible.builtin.assert:
+        that:
+          - fish_config.stat.exists
+          - fish_config.stat.pw_name == 'molecule'
+          - fish_config.stat.gr_name == 'molecule'
+
+    - name: Check development command paths
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - /usr/bin/fish
+        - /usr/local/bin/starship
+        - /home/molecule/.cargo/bin/rustc
+        - /home/molecule/.cargo/bin/cargo
+        - /usr/local/bin/nvim
+        - /usr/bin/tmux
+      register: development_commands
+
+    - name: Verify development commands
+      ansible.builtin.assert:
+        that:
+          - item.stat.exists
+      loop: "{{ development_commands.results }}"
+
+    - name: Verify Mason packages
+      ansible.builtin.stat:
+        path: "/home/molecule/.local/share/nvim/mason/packages/{{ item }}"
+      loop:
+        - stylua
+        - codelldb
+        - lua-language-server
+        - rust-analyzer
+      register: mason_packages
+
+    - name: Assert Mason packages are installed
+      ansible.builtin.assert:
+        that:
+          - item.stat.exists
+      loop: "{{ mason_packages.results }}"
