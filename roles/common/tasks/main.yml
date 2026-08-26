@@ -1,80 +1,96 @@
 ---
-- name: Configure SSH
-  template:
-    src: sshd_config.j2
-    dest: /etc/ssh/sshd_config
+- name: Install OpenSSH server
+  ansible.builtin.package:
+    name: openssh-server
+    state: present
+
+- name: Ensure SSH drop-in directory exists
+  ansible.builtin.file:
+    path: /etc/ssh/sshd_config.d
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Ensure SSH drop-ins are included
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: '^\s*Include\s+/etc/ssh/sshd_config\.d/\*\.conf\s*$'
+    line: 'Include /etc/ssh/sshd_config.d/*.conf'
+    insertbefore: BOF
+    owner: root
+    group: root
     mode: '0600'
-  notify: restart sshd
+    validate: '/usr/sbin/sshd -t -f %s'
+  notify: Reload SSHD
+
+- name: Configure SSH hardening drop-in
+  ansible.builtin.template:
+    src: sshd_config.j2
+    dest: /etc/ssh/sshd_config.d/99-ansible-hardening.conf
+    owner: root
+    group: root
+    mode: '0600'
+    backup: true
+    validate: '/usr/sbin/sshd -t -f %s'
+  notify: Reload SSHD
+
+- name: Validate effective SSH configuration
+  ansible.builtin.command: /usr/sbin/sshd -t
+  changed_when: false
 
 - name: Install fail2ban
-  package:
+  ansible.builtin.package:
     name: fail2ban
     state: present
 
 - name: Create fail2ban jail.local
-  template:
+  ansible.builtin.template:
     src: jail.local.j2
     dest: /etc/fail2ban/jail.local
     mode: '0644'
-  notify: restart fail2ban
+  notify: Restart Fail2ban
 
 - name: Ensure fail2ban is running and enabled
-  service:
+  ansible.builtin.service:
     name: fail2ban
     state: started
-    enabled: yes
+    enabled: true
 
 - name: Install UFW
-  package:
+  ansible.builtin.package:
     name: ufw
     state: present
 
 - name: Set UFW default policies
-  ufw:
+  community.general.ufw:
     direction: "{{ item.direction }}"
     policy: "{{ item.policy }}"
-  with_items:
-    - { direction: 'incoming', policy: 'deny' }
-    - { direction: 'outgoing', policy: 'allow' }
+  loop:
+    - {direction: incoming, policy: deny}
+    - {direction: outgoing, policy: allow}
 
 - name: Allow SSH through UFW
-  ufw:
+  community.general.ufw:
     rule: allow
-    port: ssh
+    port: "{{ ssh_port }}"
     proto: tcp
 
+- name: Allow configured TCP ports through UFW
+  community.general.ufw:
+    rule: allow
+    port: "{{ item }}"
+    proto: tcp
+  loop: "{{ ufw_allowed_tcp_ports }}"
+
+- name: Allow configured UDP ports through UFW
+  community.general.ufw:
+    rule: allow
+    port: "{{ item }}"
+    proto: udp
+  loop: "{{ ufw_allowed_udp_ports }}"
+
 - name: Enable UFW
-  ufw:
+  community.general.ufw:
     state: enabled
-    logging: on
-
-- name: Set up cron job for ansible-pull
-  cron:
-    name: "ansible-pull"
-    user: root
-    minute: "*/30"
-    job: >
-      ansible-pull -U https://github.com/uberbalogun/ansible-pull-config.git -C main
-      --directory /var/lib/ansible/local
-      --clean
-      --sleep {{ 59 | random }}
-      > /var/log/ansible-pull.log 2>&1
-
-- name: Create ansible local directory
-  file:
-    path: /var/lib/ansible/local
-    state: directory
-    mode: '0755'
-
-- name: Set up logrotate for ansible-pull logs
-  copy:
-    content: |
-      /var/log/ansible-pull.log {
-          rotate 7
-          daily
-          compress
-          missingok
-          notifempty
-      }
-    dest: /etc/logrotate.d/ansible-pull
-    mode: '0644'
+    logging: true

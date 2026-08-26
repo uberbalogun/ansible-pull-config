@@ -1,0 +1,7 @@
+---
+ssh_port: 22
+ssh_permit_root_login: "no"
+ssh_password_authentication: false
+ssh_x11_forwarding: false
+ufw_allowed_tcp_ports: []
+ufw_allowed_udp_ports: []

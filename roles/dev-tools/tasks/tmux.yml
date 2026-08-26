@@ -1,0 +1,73 @@
+---
+- name: Install Tmux Plugin Manager
+  ansible.builtin.git:
+    repo: https://github.com/tmux-plugins/tpm
+    dest: "{{ user_home }}/.tmux/plugins/tpm"
+    version: "{{ tmux_tpm_version }}"
+    depth: 1
+  become: true
+  become_user: "{{ developer_user }}"
+
+- name: Install tmux-sensible
+  ansible.builtin.git:
+    repo: https://github.com/tmux-plugins/tmux-sensible
+    dest: "{{ user_home }}/.tmux/plugins/tmux-sensible"
+    version: "{{ tmux_sensible_version }}"
+    depth: 1
+  become: true
+  become_user: "{{ developer_user }}"
+
+- name: Install Dracula Tmux theme
+  ansible.builtin.git:
+    repo: https://github.com/dracula/tmux
+    dest: "{{ user_home }}/.tmux/plugins/tmux"
+    version: "{{ dracula_tmux_version }}"
+    depth: 1
+  become: true
+  become_user: "{{ developer_user }}"
+
+- name: Install tmux-floax
+  ansible.builtin.git:
+    repo: https://github.com/omerxx/tmux-floax
+    dest: "{{ user_home }}/.tmux/plugins/tmux-floax"
+    version: "{{ tmux_floax_version }}"
+    depth: 1
+  become: true
+  become_user: "{{ developer_user }}"
+
+- name: Install tmux-sessionx
+  ansible.builtin.git:
+    repo: https://github.com/omerxx/tmux-sessionx
+    dest: "{{ user_home }}/.tmux/plugins/tmux-sessionx"
+    version: "{{ tmux_sessionx_version }}"
+    depth: 1
+  become: true
+  become_user: "{{ developer_user }}"
+
+- name: Install tmux-resurrect
+  ansible.builtin.git:
+    repo: https://github.com/tmux-plugins/tmux-resurrect
+    dest: "{{ user_home }}/.tmux/plugins/tmux-resurrect"
+    version: "{{ tmux_resurrect_version }}"
+    depth: 1
+  become: true
+  become_user: "{{ developer_user }}"
+
+- name: Install tmux-continuum
+  ansible.builtin.git:
+    repo: https://github.com/tmux-plugins/tmux-continuum
+    dest: "{{ user_home }}/.tmux/plugins/tmux-continuum"
+    version: "{{ tmux_continuum_version }}"
+    depth: 1
+  become: true
+  become_user: "{{ developer_user }}"
+
+- name: Configure Tmux
+  ansible.builtin.template:
+    src: tmux.conf.j2
+    dest: "{{ user_home }}/.tmux.conf"
+    owner: "{{ developer_user }}"
+    group: "{{ developer_user }}"
+    mode: '0644'
+  become: true
+  become_user: "{{ developer_user }}"

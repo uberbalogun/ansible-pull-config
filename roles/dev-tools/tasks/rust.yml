@@ -1,0 +1,31 @@
+---
+- name: Ensure Rust installer cache exists
+  ansible.builtin.file:
+    path: "{{ user_home }}/.cache"
+    state: directory
+    owner: "{{ developer_user }}"
+    group: "{{ developer_user }}"
+    mode: '0700'
+  become: true
+  become_user: "{{ developer_user }}"
+
+- name: Download Rustup installer
+  ansible.builtin.get_url:
+    url: https://sh.rustup.rs
+    dest: "{{ user_home }}/.cache/rustup-init.sh"
+    owner: "{{ developer_user }}"
+    group: "{{ developer_user }}"
+    mode: '0700'
+    force: false
+  become: true
+  become_user: "{{ developer_user }}"
+
+- name: Install Rust using Rustup
+  ansible.builtin.command:
+    cmd: >-
+      {{ user_home }}/.cache/rustup-init.sh -y
+      --default-toolchain {{ rust_version }}
+  args:
+    creates: "{{ user_home }}/.cargo/bin/rustc"
+  become: true
+  become_user: "{{ developer_user }}"

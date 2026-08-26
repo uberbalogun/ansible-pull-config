@@ -1,10 +1,10 @@
 ---
-- name: restart sshd
-  service:
+- name: Reload SSHD
+  ansible.builtin.service:
     name: "{{ 'ssh' if ansible_os_family == 'Debian' else 'sshd' }}"
-    state: restarted
+    state: reloaded
 
-- name: restart fail2ban
-  service:
+- name: Restart Fail2ban
+  ansible.builtin.service:
     name: fail2ban
     state: restarted

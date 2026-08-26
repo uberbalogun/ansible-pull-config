@@ -13,7 +13,17 @@ This repository sets up a Rust development environment with Fish shell, Rust, Ne
 On a fresh Linode or AWS Ubuntu/Debian server:
 ```bash
 apt-get update && apt-get install -y ansible git
-ansible-pull -U <THIS_REPO_URL> -C main
+ansible-galaxy collection install -r requirements.yml
+ansible-pull -U <THIS_REPO_URL> -C main -e developer_user=<DEVELOPER_USER>
+```
+
+The playbook disables root SSH login by default and allows only SSH through UFW. Ensure the developer account already has working SSH key access before running it. Configure the SSH port and additional inbound ports with extra variables when needed:
+
+```bash
+ansible-pull -U <THIS_REPO_URL> -C main \
+  -e developer_user=<DEVELOPER_USER> \
+  -e ssh_port=22 \
+  -e 'ufw_allowed_tcp_ports=[80,443]'
 ```
 
 ## What Gets Installed
@@ -25,8 +35,8 @@ ansible-pull -U <THIS_REPO_URL> -C main
 - **Build essentials** and common development tools
 
 ### Neovim Setup
-- Latest Neovim built from source
-- Custom Neovim configuration from [nvim-rust](https://github.com/uberbalogun/nvim-rust)
+- Neovim built from the configured source revision
+- Custom Neovim configuration from [termux-nvim](https://github.com/uberbalogun/termux-nvim)
 - Mason plugins:
   - `stylua` - Lua formatter
   - `codelldb` - Debug adapter for LLDB
@@ -49,10 +59,10 @@ ansible-pull -U <THIS_REPO_URL> -C main
 ### Fish Shell
 - Fish is set as the default shell
 - Custom aliases and environment variables configured
-- Starship prompt enabled with Git, Rust, and Node.js indicators
+- Starship prompt enabled with Git and Rust indicators
 
 ### Neovim
-The Neovim configuration comes from [nvim-rust](https://github.com/uberbalogun/nvim-rust). Refer to that repository for detailed keybindings and features.
+The Neovim configuration comes from [termux-nvim](https://github.com/uberbalogun/termux-nvim). Refer to that repository for detailed keybindings and features.
 
 Key features include:
 - Full Rust development environment with rust-analyzer
@@ -96,14 +106,16 @@ Key features include:
 ## Customization
 
 ### Adding New Tools
-1. Edit `roles/dev-tools/tasks/main.yml`
-2. Add new tasks for tool installation and configuration
-3. Push changes to your repository
-4. Run ansible-pull again on target servers
+1. Add or update a focused task file under `roles/dev-tools/tasks/`
+2. Include it from `roles/dev-tools/tasks/main.yml` when appropriate
+3. Add or update role defaults and tests
+4. Run the local validation checks
+5. Push changes to your repository
+6. Run ansible-pull again on target servers
 
 ### Updating Configurations
-1. For Neovim: Update your configuration in the [nvim-rust](https://github.com/uberbalogun/nvim-rust) repository
-2. For Tmux/Fish: Edit the respective configuration sections in `roles/dev-tools/tasks/main.yml`
+1. For Neovim: Update your configuration in the [termux-nvim](https://github.com/uberbalogun/termux-nvim) repository
+2. For Tmux/Fish: Edit the respective task file under `roles/dev-tools/tasks/`
 3. Push changes and re-run ansible-pull
 
 ## Troubleshooting
@@ -134,15 +146,58 @@ If you encounter issues:
 
 1. Ensure the server has internet access
 2. Install ansible and git
-3. Run the ansible-pull command
+3. Run the ansible-pull command with the existing non-root account, for example:
+   ```bash
+   ansible-pull -U <THIS_REPO_URL> -C main -e developer_user=<DEVELOPER_USER>
+   ```
 4. The server will automatically configure itself based on the playbook
 
 For any issues or feature requests, please open an issue in the repository.
 
-Troubleshooting
+## Development and Validation
 
-    AWS Crashes: If the playbook fails on AWS:
+Install the Ansible and Python development dependencies before running the playbook or test suite:
+
+```bash
+python -m pip install -r requirements-dev.txt
+ansible-galaxy collection install -r requirements.yml
+```
+
+Run the local quality checks:
+
+```bash
+ansible-playbook --syntax-check local.yml
+ansible-lint .
+yamllint .
+```
+
+External Git repositories are pinned to immutable commits in
+`roles/dev-tools/defaults/main.yml`. Update those pins deliberately, verify the
+upstream release, and run the full Molecule suite before deploying.
+
+The project also includes Molecule and Testinfra coverage. Run the full disposable-container suite with:
+
+```bash
+molecule test
+```
+
+The suite verifies SSH configuration, UFW, Fail2ban, developer-user ownership, installed tools, and second-run idempotency. Test security changes on a disposable Ubuntu/Debian instance before applying them to a production server.
+
+## Security and Recovery
+
+- The developer account must already have working SSH key access before provisioning.
+- Root SSH login is disabled by default.
+- SSH configuration is validated and backed up before reload.
+- UFW allows SSH by default and accepts additional TCP/UDP ports through variables.
+- Keep an existing administrative session open while changing SSH or firewall settings.
+- If access is lost, use the provider console to restore the previous SSH configuration and disable UFW.
+
+## Troubleshooting
+
+### AWS crashes
+
+If the playbook fails on AWS:
         Use a t3.small (2GB RAM) or larger instance—1GB may throttle during builds.
         Ensure 20GB+ free storage (df -h).
         Check security groups allow outbound HTTPS (port 443).
-        Run with -vvv for debug logs: ansible-pull -U <YOUR_REPO_URL> -C main -vvv > log.txt 2>&1.
+        Run with -vvv for debug logs: ansible-pull -U <YOUR_REPO_URL> -C main -e developer_user=<DEVELOPER_USER> -vvv > log.txt 2>&1.

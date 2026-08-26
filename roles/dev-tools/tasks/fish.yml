@@ -1,0 +1,103 @@
+---
+- name: Install Fish shell
+  ansible.builtin.package:
+    name: fish
+    state: present
+
+- name: Set Fish as default shell
+  ansible.builtin.user:
+    name: "{{ developer_user }}"
+    shell: /usr/bin/fish
+
+- name: Download Starship installer
+  ansible.builtin.get_url:
+    url: https://starship.rs/install.sh
+    dest: /tmp/starship-install.sh
+    mode: '0700'
+    force: false
+
+- name: Install Starship prompt
+  ansible.builtin.command:
+    cmd: /bin/sh /tmp/starship-install.sh --yes
+  args:
+    creates: /usr/local/bin/starship
+
+- name: Ensure Fish config directory exists
+  ansible.builtin.file:
+    path: "{{ user_home }}/.config/fish"
+    state: directory
+    owner: "{{ developer_user }}"
+    group: "{{ developer_user }}"
+    mode: '0755'
+  become: true
+  become_user: "{{ developer_user }}"
+
+- name: Ensure Fish functions directory exists
+  ansible.builtin.file:
+    path: "{{ user_home }}/.config/fish/functions"
+    state: directory
+    owner: "{{ developer_user }}"
+    group: "{{ developer_user }}"
+    mode: '0755'
+  become: true
+  become_user: "{{ developer_user }}"
+
+- name: Configure Fish auto ls function
+  ansible.builtin.template:
+    src: auto_ls.fish.j2
+    dest: "{{ user_home }}/.config/fish/functions/auto_ls.fish"
+    owner: "{{ developer_user }}"
+    group: "{{ developer_user }}"
+    mode: '0644'
+  become: true
+  become_user: "{{ developer_user }}"
+
+- name: Configure Fish with Starship
+  ansible.builtin.template:
+    src: config.fish.j2
+    dest: "{{ user_home }}/.config/fish/config.fish"
+    owner: "{{ developer_user }}"
+    group: "{{ developer_user }}"
+    mode: '0644'
+  become: true
+  become_user: "{{ developer_user }}"
+
+- name: Create Starship config directory
+  ansible.builtin.file:
+    path: "{{ user_home }}/.config"
+    state: directory
+    owner: "{{ developer_user }}"
+    group: "{{ developer_user }}"
+    mode: '0755'
+  become: true
+  become_user: "{{ developer_user }}"
+
+- name: Configure Starship
+  ansible.builtin.template:
+    src: starship.toml.j2
+    dest: "{{ user_home }}/.config/starship.toml"
+    owner: "{{ developer_user }}"
+    group: "{{ developer_user }}"
+    mode: '0644'
+  become: true
+  become_user: "{{ developer_user }}"
+
+- name: Ensure Fish conf.d directory exists
+  ansible.builtin.file:
+    path: "{{ user_home }}/.config/fish/conf.d"
+    state: directory
+    owner: "{{ developer_user }}"
+    group: "{{ developer_user }}"
+    mode: '0755'
+  become: true
+  become_user: "{{ developer_user }}"
+
+- name: Configure Fish Tmux initialization
+  ansible.builtin.template:
+    src: tmux_init.fish.j2
+    dest: "{{ user_home }}/.config/fish/conf.d/tmux_init.fish"
+    owner: "{{ developer_user }}"
+    group: "{{ developer_user }}"
+    mode: '0644'
+  become: true
+  become_user: "{{ developer_user }}"

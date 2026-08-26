@@ -1,0 +1,14 @@
+---
+developer_user: ""
+rust_version: stable
+user_home: "{{ getent_passwd[developer_user][4] }}"
+neovim_source_dir: /tmp/neovim
+neovim_version: d393abad77c54ea84b1474d30e70517ff00ad334
+neovim_config_version: bb86ce2f168d5a2117ef159b802df9e9016bf42e
+tmux_tpm_version: e261deb1b47614eed3400089ce7197dc68acc4eb
+tmux_floax_version: 133f526793d90d2caa323c47687dd5544a2c704b
+tmux_sessionx_version: c9aaa1d309791871b5e8c1f9bfb91ecc5fa7da3a
+tmux_resurrect_version: cff343cf9e81983d3da0c8562b01616f12e8d548
+tmux_continuum_version: 0698e8f4b17d6454c71bf5212895ec055c578da0
+tmux_sensible_version: 25cb91f42d020f675bb0a2ce3fbd3a5d96119efa
+dracula_tmux_version: 04405e63842b2824490dfd471ab5c1542c3844ee

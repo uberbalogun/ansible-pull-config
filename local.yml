@@ -5,55 +5,75 @@
   become: true
 
   pre_tasks:
+    - name: Validate developer user is explicitly configured
+      ansible.builtin.assert:
+        that:
+          - developer_user | length > 0
+          - developer_user != "root"
+        fail_msg: >-
+          Set developer_user to an existing non-root account, for example
+          -e developer_user=ubuntu.
+
+    - name: Verify developer user exists
+      ansible.builtin.getent:
+        database: passwd
+        key: "{{ developer_user }}"
+
     - name: Update apt cache
-      apt:
-        update_cache: yes
+      ansible.builtin.apt:
+        update_cache: true
         cache_valid_time: 3600
       when: ansible_os_family == "Debian"
+
+    - name: Ensure essential packages are installed
+      ansible.builtin.package:
+        name:
+          - build-essential
+          - vim
+          - htop
+          - tmux
+          - git
+          - curl
+          - wget
+          - unzip
+          - net-tools
+          - ripgrep
+          - fd-find
+          - fzf
+        state: present
 
   roles:
     - common
     - dev-tools
 
   vars:
-    user_home: "{{ ansible_env.HOME }}"
+    developer_user: ""
+    user_home: "{{ getent_passwd[developer_user][4] }}"
     rust_version: "stable"
-    node_version: "lts"
+    ssh_port: 22
+    ssh_permit_root_login: "no"
+    ssh_password_authentication: false
+    ssh_x11_forwarding: false
+    ufw_allowed_tcp_ports: []
+    ufw_allowed_udp_ports: []
 
   tasks:
-    - name: Ensure essential packages are installed
-      package:
-        name: "{{ item }}"
-        state: present
-      loop:
-        - build-essential
-        - vim
-        - htop
-        - tmux
-        - git
-        - curl
-        - wget
-        - unzip
-        - net-tools
-        - ripgrep
-        - fd-find
-        - fzf
-
     - name: Configure timezone
-      timezone:
+      community.general.timezone:
         name: UTC
 
     - name: Set up automatic updates
-      apt:
+      ansible.builtin.apt:
         name: unattended-upgrades
         state: present
       when: ansible_os_family == "Debian"
 
     - name: Enable automatic updates
-      copy:
+      ansible.builtin.copy:
         content: |
           APT::Periodic::Update-Package-Lists "1";
           APT::Periodic::Unattended-Upgrade "1";
           APT::Periodic::AutocleanInterval "7";
         dest: /etc/apt/apt.conf.d/20auto-upgrades
+        mode: '0644'
       when: ansible_os_family == "Debian"

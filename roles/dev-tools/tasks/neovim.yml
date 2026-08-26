@@ -1,0 +1,63 @@
+---
+- name: Install Neovim dependencies
+  ansible.builtin.package:
+    name:
+      - ninja-build
+      - gettext
+      - cmake
+      - unzip
+      - curl
+    state: present
+
+- name: Clone Neovim repository
+  ansible.builtin.git:
+    repo: https://github.com/neovim/neovim.git
+    dest: "{{ neovim_source_dir }}"
+    version: "{{ neovim_version }}"
+    depth: 1
+  become: true
+  become_user: "{{ developer_user }}"
+
+- name: Build and install Neovim
+  ansible.builtin.shell: |
+    make CMAKE_BUILD_TYPE=Release
+    make install
+  args:
+    chdir: "{{ neovim_source_dir }}"
+    creates: /usr/local/bin/nvim
+
+- name: Clone personal Neovim configuration
+  ansible.builtin.git:
+    repo: https://github.com/uberbalogun/termux-nvim.git
+    dest: "{{ user_home }}/.config/nvim"
+    version: "{{ neovim_config_version }}"
+  become: true
+  become_user: "{{ developer_user }}"
+
+- name: Create Mason installation directory
+  ansible.builtin.file:
+    path: "{{ user_home }}/.local/share/nvim/mason"
+    state: directory
+    owner: "{{ developer_user }}"
+    group: "{{ developer_user }}"
+    mode: '0755'
+  become: true
+  become_user: "{{ developer_user }}"
+
+- name: Install Mason package
+  ansible.builtin.shell: |
+    nvim --headless \
+      -c "MasonInstall {{ item }}" \
+      -c qall
+  args:
+    creates: "{{ user_home }}/.local/share/nvim/mason/packages/{{ item }}"
+  loop:
+    - stylua
+    - codelldb
+    - lua-language-server
+    - rust-analyzer
+  become: true
+  become_user: "{{ developer_user }}"
+  environment:
+    HOME: "{{ user_home }}"
+    USER: "{{ developer_user }}"
