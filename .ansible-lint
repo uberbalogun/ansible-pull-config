@@ -3,3 +3,4 @@ profile: production
 exclude_paths:
   - .cache/
   - .git/
+  - collections/
